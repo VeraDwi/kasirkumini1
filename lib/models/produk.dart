@@ -1,3 +1,5 @@
+import 'exceptions.dart';
+
 abstract class Produk {
   // 1. VARIABEL (FIELDS)
   final String kode;
@@ -7,6 +9,9 @@ abstract class Produk {
   int _stok;
   bool tersedia;
 
+  // Field Nullable (Null Safety)
+  String? catatan; // Tidak semua produk punya catatan
+  DateTime? waktuRestockTerakhir; // Null sampai produk pernah direstok
   // 2. CONSTRUCTORS
   Produk(this.kode, this.nama, this.kategori, double harga, int stok)
       : _harga = harga,
@@ -33,10 +38,12 @@ abstract class Produk {
   String tampilkanInfo(String prefix) =>
       '$prefix $nama Rp ${harga.toStringAsFixed(0)}';
 
+  // Pembaruan method tambahStok dengan optional positional parameter & pengisian field nullable
   void tambahStok(int jumlah, [String? catatan]) {
-    _stok += jumlah; // Menggunakan _stok karena stok bersifat read-only
-    tersedia = _stok > 0;
-    if (catatan != null) print(catatan); // Tanda kutip dihapus
+    _stok += jumlah;
+    tersedia = stok > 0;
+    waktuRestockTerakhir = DateTime.now();
+    if (catatan != null) this.catatan = catatan;
   }
 
   void aturDiskon({required double persen, String? alasan}) {
@@ -52,5 +59,15 @@ abstract class Produk {
       ..writeln('Stok tersisa: $stok');
     return buffer.toString();
   }
+  void kurangiStok(int jumlah) {
+    if (jumlah > stok) {
+      throw StokTidakCukupException(
+        'Stok $nama tidak cukup (tersedia: $stok, diminta: $jumlah)',
+      );
+    }
+    _stok -= jumlah;
+    tersedia = _stok > 0;
+  }
+
   double hitungPajak();
 }
